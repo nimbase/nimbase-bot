@@ -10,7 +10,7 @@ set -euo pipefail
 TOKEN="${1:?token required}"
 NEXT_VERSION="${2:?next-version required}"
 GIT_USER="${3:-NimbaseBot}"
-GIT_EMAIL="${4:-nimbase_bot@users.noreply.github.com}"
+GIT_EMAIL="${4:-nimbase-bot@users.noreply.github.com}"
 
 cd "$GITHUB_WORKSPACE"
 

@@ -8,8 +8,19 @@ bot:
 
 1. installs the Nim toolchain and the Nimbase CLI,
 2. regenerates the client(s) from the specs,
-3. auto-bumps the `patch` version in the root `*.nimble`,
-4. commits, pushes, tags (`vX.Y.Z`) and creates a GitHub release.
+3. runs the package test suite (default: `nimble test`) — on **failure** it files
+   a GitHub issue with the errors instead of releasing,
+4. auto-bumps the `patch` version in the root `*.nimble`,
+5. commits, pushes, tags (`vX.Y.Z`) and creates a GitHub release.
+
+## Settings
+
+The Nimbase CLI can also take additional generator settings from a
+**`nimbase.oapi.config.yaml`** file (`description`, `prefilters: routePrefix`,
+`stripPrefixModule`, …). It is **optional** and lives at the **repo root**, next
+to the `*.nimble` file — `nimbase oapi.gen` auto-loads it from the working
+directory, so the bot picks it up automatically. Repos that commit it should add
+`nimbase.oapi.config.yaml` to the workflow trigger paths (see below).
 
 ## Usage
 
@@ -35,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: nimbase/nimbase_bot@v1
+      - uses: nimbase/nimbase-bot@v1
         with:
           token: ${{ secrets.BOT_TOKEN }}
           gen-command: scripts/gen.sh   # optional, see below
@@ -52,8 +63,9 @@ jobs:
 | `output-dir` | `.` | Destination for the default loop |
 | `config` | *(empty)* | `nimbase.oapi.config.yaml` passed to `nimbase oapi.gen` |
 | `bump` | `patch` | `patch` \| `minor` \| `major` \| `none` |
-| `test` | `false` | Run `nimble test` after generation before releasing |
-| `token` | `${{ github.token }}` | Token for push/tag/release |
+| `test` | `true` | Run the test suite after generation (only when changes were produced). On failure the bot opens/appends a GitHub issue and does not release |
+| `test-command` | `nimble test` | Command that runs the package test suite (used when `test=true`) |
+| `token` | `${{ github.token }}` | Token for push/tag/release and issue creation |
 | `git-user` / `git-email` | `NimbaseBot` / bot | Bot commit identity |
 
 ## Generation strategies
@@ -64,11 +76,22 @@ jobs:
   - `scripts/gen.sh` (paypal-api, runs kapsis prescripts/postscripts)
   - `nimbase oapi.gurugen "hetzner:1.0" ./src` (repos without local specs)
 
+## Test failures
+
+When generation changes the client and the test suite fails, the bot opens a
+GitHub issue titled `Test failures after client regeneration` (labeled
+`nimbase-bot`) with the failing test output, commit and run link. Repeated
+failures append to the same open issue instead of spamming new ones. Nothing is
+committed, tagged or released when tests fail.
+
+Creating issues requires `issues: write` — a `BOT_TOKEN` PAT already has it, but
+`GITHUB_TOKEN` needs the job permission (see `examples/nimbase.yml`).
+
 ## Setup
 
-1. Push this action to `nimbase/nimbase_bot` and tag it `v1`
+1. Push this action to `nimbase/nimbase-bot` and tag it `v1`
    (`git tag v1 && git push origin v1`). Client workflows reference
-   `nimbase/nimbase_bot@v1`.
+   `nimbase/nimbase-bot@v1`.
 2. Create a bot GitHub account and a PAT with the `repo` scope.
 3. Add it as the `BOT_TOKEN` secret in **each client repo**. A bot PAT is
    required so the bot's commits/tags re-trigger the repos' existing

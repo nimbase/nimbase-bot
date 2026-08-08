@@ -34,8 +34,14 @@ inputs:
     description: 'Version bump applied to the root *.nimble: patch | minor | major | none'
     default: 'patch'
   test:
-    description: 'Run `nimble test` after generation before committing (true|false)'
-    default: 'false'
+    description: >
+      Run the package test suite after generation (before committing). On
+      failure the bot files/appends a GitHub issue with the errors and does not
+      release (true|false).
+    default: 'true'
+  test-command:
+    description: 'Command that runs the package test suite (used when test=true)'
+    default: 'nimble test'
   token:
     description: >
       Token used to push commits/tags and create the GitHub release. Use a bot
@@ -46,7 +52,7 @@ inputs:
     default: 'NimbaseBot'
   git-email:
     description: 'Git committer email for the bot commits'
-    default: 'nimbase_bot@users.noreply.github.com'
+    default: 'nimbase-bot@users.noreply.github.com'
 
 runs:
   using: 'composite'
@@ -81,11 +87,6 @@ runs:
           "${{ inputs.output-dir }}" \
           "${{ inputs.config }}"
 
-    - name: Test generated clients
-      if: ${{ inputs.test == 'true' }}
-      shell: bash
-      run: nimble test
-
     - name: Detect changes
       id: changed
       shell: bash
@@ -95,6 +96,14 @@ runs:
         else
           echo "changed=false" >> "$GITHUB_OUTPUT"
         fi
+
+    - name: Test generated clients
+      if: steps.changed.outputs.changed == 'true' && ${{ inputs.test == 'true' }}
+      shell: bash
+      run: |
+        ${{ github.action_path }}/src/test.sh \
+          "${{ inputs.token }}" \
+          "${{ inputs.test-command }}"
 
     - name: Bump version
       if: steps.changed.outputs.changed == 'true'
