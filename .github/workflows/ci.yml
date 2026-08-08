@@ -1,0 +1,25 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: YAML parse (action.yml)
+        run: |
+          ruby -e 'require "yaml"; YAML.load_file("action.yml"); puts "action.yml OK"'
+
+      - name: Shellcheck scripts
+        run: |
+          shellcheck src/*.sh
+
+      - name: Shell syntax check
+        run: |
+          bash -n src/*.sh

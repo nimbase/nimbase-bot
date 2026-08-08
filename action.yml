@@ -1,0 +1,114 @@
+name: 'NimbaseBot'
+description: >
+  Regenerate Nimbase HTTP client packages from OpenAPI specs and publish them:
+  installs the Nim toolchain and the Nimbase CLI, runs generation, bumps the
+  package version, and commits/tags/releases any resulting changes.
+
+branding:
+  icon: 'refresh-cw'
+  color: 'purple'
+
+inputs:
+  nim-version:
+    description: 'Nim version to install (passed to jiro4989/setup-nim-action)'
+    default: 'stable'
+  nimbase-ref:
+    description: 'Git ref of nimbase to install, e.g. #head, #v0.2.0'
+    default: '#head'
+  gen-command:
+    description: >
+      Command that regenerates the client(s). Overrides the default specs-dir
+      loop. Run from the repo root with `$GITHUB_WORKSPACE` as cwd, e.g.
+      `scripts/gen.sh` or `nimbase oapi.gurugen "hetzner:1.0" ./src`.
+    default: ''
+  specs-dir:
+    description: 'Directory of OpenAPI specs used by the default generation loop'
+    default: 'specs'
+  output-dir:
+    description: 'Where the default generation loop writes generated clients'
+    default: '.'
+  config:
+    description: 'Path to nimbase.oapi.config.yaml passed to nimbase oapi.gen'
+    default: ''
+  bump:
+    description: 'Version bump applied to the root *.nimble: patch | minor | major | none'
+    default: 'patch'
+  test:
+    description: 'Run `nimble test` after generation before committing (true|false)'
+    default: 'false'
+  token:
+    description: >
+      Token used to push commits/tags and create the GitHub release. Use a bot
+      PAT so dependent workflows re-trigger; GITHUB_TOKEN pushes do not.
+    default: ${{ github.token }}
+  git-user:
+    description: 'Git committer name for the bot commits'
+    default: 'NimbaseBot'
+  git-email:
+    description: 'Git committer email for the bot commits'
+    default: 'nimbase-bot@users.noreply.github.com'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Configure git identity
+      shell: bash
+      run: |
+        git config user.name  "${{ inputs.git-user }}"
+        git config user.email "${{ inputs.git-email }}"
+
+    - name: Setup Nim
+      uses: jiro4989/setup-nim-action@v1
+      with:
+        nim-version: ${{ inputs.nim-version }}
+        repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Install Nimbase CLI
+      shell: bash
+      run: ${{ github.action_path }}/src/bootstrap.sh "${{ inputs.nimbase-ref }}"
+
+    - name: Generate clients
+      shell: bash
+      run: |
+        ${{ github.action_path }}/src/generate.sh \
+          "${{ inputs.gen-command }}" \
+          "${{ inputs.specs-dir }}" \
+          "${{ inputs.output-dir }}" \
+          "${{ inputs.config }}"
+
+    - name: Test generated clients
+      if: ${{ inputs.test == 'true' }}
+      shell: bash
+      run: nimble test
+
+    - name: Detect changes
+      id: changed
+      shell: bash
+      run: |
+        if git status --porcelain | grep -q .; then
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Bump version
+      if: steps.changed.outputs.changed == 'true'
+      shell: bash
+      run: |
+        NEXT_VERSION="$(${{ github.action_path }}/src/version.sh "${{ inputs.bump }}")"
+        echo "NEXT_VERSION=$NEXT_VERSION" >> "$GITHUB_ENV"
+
+    - name: Commit, tag and release
+      if: steps.changed.outputs.changed == 'true'
+      shell: bash
+      run: |
+        ${{ github.action_path }}/src/release.sh \
+          "${{ inputs.token }}" \
+          "${{ env.NEXT_VERSION }}" \
+          "${{ inputs.git-user }}" \
+          "${{ inputs.git-email }}"

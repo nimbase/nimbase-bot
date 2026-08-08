@@ -1,0 +1,50 @@
+# NimbaseBot workflow
+#
+# Regenerates this repo's Nim HTTP client(s) from the OpenAPI specs whenever the
+# specs change (or on a nightly schedule / manual dispatch), then auto-bumps the
+# package version, commits, tags and creates a GitHub release.
+#
+# Setup:
+#   1. Create a bot GitHub account and a PAT with `repo` scope.
+#   2. Add it to this repo as a secret named `BOT_TOKEN` (Settings > Secrets and
+#      variables > Actions). A bot PAT re-triggers the dependent test/docs
+#      workflows; a GITHUB_TOKEN push would not.
+#   3. Ensure the repo has an initial tag (e.g. v0.1.0) matching the version in
+#      the root *.nimble.
+
+name: nimbase
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'specs/**'
+      - 'nimbase.oapi.config.yaml'
+      - '.github/workflows/nimbase.yml'
+  schedule:
+    - cron: '0 3 * * *'   # nightly re-check for upstream spec drift
+  workflow_dispatch:
+
+concurrency:
+  group: nimbase
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: nimbase/nimbase_bot@v1
+        with:
+          token: ${{ secrets.BOT_TOKEN }}
+          # Repos with a specs/ dir and plain `nimbase oapi.gen` output can omit
+          # gen-command. For custom pipelines set it explicitly:
+          #   gen-command: scripts/gen.sh              # e.g. paypal-api
+          #   gen-command: nimbase oapi.gurugen "hetzner:1.0" ./src
+          # bump: patch   # patch | minor | major | none
+          # test: 'false' # set to 'true' to run `nimble test` before releasing
