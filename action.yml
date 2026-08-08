@@ -80,12 +80,17 @@ runs:
 
     - name: Generate clients
       shell: bash
+      env:
+        NIMBASE_GEN_COMMAND: ${{ inputs.gen-command }}
+        NIMBASE_SPECS_DIR: ${{ inputs.specs-dir }}
+        NIMBASE_OUTPUT_DIR: ${{ inputs.output-dir }}
+        NIMBASE_CONFIG: ${{ inputs.config }}
       run: |
         bash ${{ github.action_path }}/src/generate.sh \
-          "${{ inputs.gen-command }}" \
-          "${{ inputs.specs-dir }}" \
-          "${{ inputs.output-dir }}" \
-          "${{ inputs.config }}"
+          "$NIMBASE_GEN_COMMAND" \
+          "$NIMBASE_SPECS_DIR" \
+          "$NIMBASE_OUTPUT_DIR" \
+          "$NIMBASE_CONFIG"
 
     - name: Detect changes
       id: changed
@@ -102,17 +107,22 @@ runs:
       if: steps.changed.outputs.changed == 'true' && ${{ inputs.test == 'true' }}
       continue-on-error: true
       shell: bash
+      env:
+        NIMBASE_TOKEN: ${{ inputs.token }}
+        NIMBASE_TEST_COMMAND: ${{ inputs.test-command }}
       run: |
         bash ${{ github.action_path }}/src/test.sh \
-          "${{ inputs.token }}" \
-          "${{ inputs.test-command }}"
+          "$NIMBASE_TOKEN" \
+          "$NIMBASE_TEST_COMMAND"
 
     - name: Commit regenerated client (tests failing)
       if: steps.changed.outputs.changed == 'true' && steps.test.outcome == 'failure'
       shell: bash
+      env:
+        NIMBASE_TOKEN: ${{ inputs.token }}
       run: |
         bash ${{ github.action_path }}/src/commit.sh \
-          "${{ inputs.token }}" \
+          "$NIMBASE_TOKEN" \
           "${{ inputs.git-user }}" \
           "${{ inputs.git-email }}"
 
@@ -126,9 +136,11 @@ runs:
     - name: Commit, tag and release
       if: steps.changed.outputs.changed == 'true' && steps.test.outcome != 'failure'
       shell: bash
+      env:
+        NIMBASE_TOKEN: ${{ inputs.token }}
       run: |
         bash ${{ github.action_path }}/src/release.sh \
-          "${{ inputs.token }}" \
+          "$NIMBASE_TOKEN" \
           "${{ env.NEXT_VERSION }}" \
           "${{ inputs.git-user }}" \
           "${{ inputs.git-email }}"
