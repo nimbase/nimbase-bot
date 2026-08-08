@@ -76,12 +76,12 @@ runs:
 
     - name: Install Nimbase CLI
       shell: bash
-      run: ${{ github.action_path }}/src/bootstrap.sh "${{ inputs.nimbase-ref }}"
+      run: bash ${{ github.action_path }}/src/bootstrap.sh "${{ inputs.nimbase-ref }}"
 
     - name: Generate clients
       shell: bash
       run: |
-        ${{ github.action_path }}/src/generate.sh \
+        bash ${{ github.action_path }}/src/generate.sh \
           "${{ inputs.gen-command }}" \
           "${{ inputs.specs-dir }}" \
           "${{ inputs.output-dir }}" \
@@ -101,7 +101,7 @@ runs:
       if: steps.changed.outputs.changed == 'true' && ${{ inputs.test == 'true' }}
       shell: bash
       run: |
-        ${{ github.action_path }}/src/test.sh \
+        bash ${{ github.action_path }}/src/test.sh \
           "${{ inputs.token }}" \
           "${{ inputs.test-command }}"
 
@@ -109,14 +109,14 @@ runs:
       if: steps.changed.outputs.changed == 'true'
       shell: bash
       run: |
-        NEXT_VERSION="$(${{ github.action_path }}/src/version.sh "${{ inputs.bump }}")"
+        NEXT_VERSION="$(bash ${{ github.action_path }}/src/version.sh "${{ inputs.bump }}")"
         echo "NEXT_VERSION=$NEXT_VERSION" >> "$GITHUB_ENV"
 
     - name: Commit, tag and release
       if: steps.changed.outputs.changed == 'true'
       shell: bash
       run: |
-        ${{ github.action_path }}/src/release.sh \
+        bash ${{ github.action_path }}/src/release.sh \
           "${{ inputs.token }}" \
           "${{ env.NEXT_VERSION }}" \
           "${{ inputs.git-user }}" \
