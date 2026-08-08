@@ -46,7 +46,7 @@ inputs:
     default: 'NimbaseBot'
   git-email:
     description: 'Git committer email for the bot commits'
-    default: 'nimbase-bot@users.noreply.github.com'
+    default: 'nimbase_bot@users.noreply.github.com'
 
 runs:
   using: 'composite'
