@@ -72,7 +72,7 @@ runs:
       uses: jiro4989/setup-nim-action@v1
       with:
         nim-version: ${{ inputs.nim-version }}
-        repo-token: ${{ secrets.GITHUB_TOKEN }}
+        repo-token: ${{ inputs.token }}
 
     - name: Install Nimbase CLI
       shell: bash
