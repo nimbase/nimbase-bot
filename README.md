@@ -8,12 +8,12 @@ bot:
 
 1. installs the Nim toolchain and the Nimbase CLI,
 2. regenerates the client(s) from the specs,
-3. runs the package test suite (default: `nimble test`) — on **failure** it files
-   a GitHub issue with the errors, commits the generated client, and skips the
-   release,
-4. determines the next version from the latest git tag (starting at `0.1.0`
+3. determines the next version from the latest git tag (starting at `0.1.0`
    when there are none) and writes it into the root `*.nimble`,
-5. commits, pushes, tags (`vX.Y.Z`) and creates a GitHub release.
+4. commits, pushes, tags (`vX.Y.Z`) and creates a GitHub release.
+
+Testing is left to each repo's own test workflow — the bot's commit re-triggers
+it.
 
 ## Settings
 
@@ -55,7 +55,6 @@ jobs:
           fetch-depth: 0
       - uses: nimbase/nimbase-bot@v1
         with:
-          token: ${{ secrets.BOT_TOKEN }}
           gen-command: scripts/gen.sh   # optional, see below
 ```
 
@@ -69,10 +68,8 @@ jobs:
 | `specs-dir` | `specs` | Spec directory for the default loop |
 | `output-dir` | `.` | Destination for the default loop |
 | `config` | *(empty)* | `nimbase.oapi.config.yaml` passed to `nimbase oapi.gen` |
-| `bump` | `patch` | Bump applied to the latest git tag (start at `0.1.0` if none): `patch` \| `minor` \| `major` \| `none` |
-| `test` | `true` | Run the test suite after generation (only when changes were produced). On failure the bot opens/appends a GitHub issue and does not release |
-| `test-command` | `nimble test` | Command that runs the package test suite (used when `test=true`) |
-| `token` | `GITHUB_TOKEN` (`github.token`) | Token for push/tag/release and issue creation. Pass a bot PAT to re-trigger dependent workflows |
+| `bump` | `patch` | Version written to the root `*.nimble`: bump from the latest git tag (`patch` \| `minor` \| `major`) or `none` to keep the last tag; starts at `0.1.0` when there are no tags |
+| `token` | `GITHUB_TOKEN` (`github.token`) | Token for push/tag/release. Pass a bot PAT to re-trigger dependent workflows |
 | `git-user` / `git-email` | `nimbase-bot[bot]` / `…@users.noreply.github.com` | Bot commit identity |
 
 ## Generation strategies
@@ -83,28 +80,11 @@ jobs:
   - `scripts/gen.sh` (paypal-api, runs kapsis prescripts/postscripts)
   - `nimbase oapi.gurugen "hetzner:1.0" ./src` (repos without local specs)
 
-## Test failures
-
-When generation changes the client and the test suite fails, the bot:
-
-1. opens (or appends to) a GitHub issue titled `Test failures after client
-   regeneration` (labeled `nimbase-bot`) with the failing test output, commit
-   and run link,
-2. **commits the regenerated client to the branch** (message
-   `chore: regenerate clients from OpenAPI spec (tests failing)`) so the work
-   isn't lost — no version bump, no tag, no release,
-3. marks the workflow run as failed.
-
-Because the failing commit keeps the version unchanged, a later run with the
-identical spec sees no diff and won't release; a release needs a new
-spec/generator change or a manual version bump.
-
 All bot commits/tags use the GitHub bot identity
 `nimbase-bot[bot] <nimbase-bot[bot]@users.noreply.github.com>` so commits show
 as made by the bot.
 
-The action works out of the box on `GITHUB_TOKEN` (no secret needed); it requires
-the job to grant `issues: write` (see `examples/nimbase.yml`).
+The action works out of the box on `GITHUB_TOKEN` (no secret needed).
 
 ## Setup
 

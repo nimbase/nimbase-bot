@@ -38,9 +38,11 @@ case "$BUMP" in
     ;;
 esac
 
-# bump: none -> stay at 0.1.0; no tags yet -> Nim packages start at 0.1.0.
-if [ "$BUMP" = "none" ] || [ -z "$latest" ]; then
+# bump: none -> keep the last tag; no tags yet -> Nim packages start at 0.1.0.
+if [ -z "$latest" ]; then
   new_version="0.1.0"
+elif [ "$BUMP" = "none" ]; then
+  new_version="$latest"
 else
   IFS='.' read -r major minor patch <<<"$latest"
   case "$BUMP" in

@@ -1,9 +1,10 @@
 # NimbaseBot workflow
 #
 # Regenerates this repo's Nim HTTP client(s) from the OpenAPI specs whenever the
-# specs change (or on a nightly schedule / manual dispatch), runs the test suite,
-# then auto-bumps the package version, commits, tags and creates a GitHub
-# release. If the tests fail, the bot files a GitHub issue and releases nothing.
+# specs change (or on a nightly schedule / manual dispatch), then bumps the
+# package version (from the latest git tag), commits, tags and creates a GitHub
+# release. Testing happens in this repo's own test.yml workflow, which the
+# bot's commits re-trigger.
 #
 # Setup:
 #   1. Works out of the box with GITHUB_TOKEN (no secrets needed). Optionally
@@ -34,7 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      issues: write    # needed for GITHUB_TOKEN to file test-failure issues
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,5 +49,3 @@ jobs:
           #   gen-command: scripts/gen.sh              # e.g. paypal-api
           #   gen-command: nimbase oapi.gurugen "hetzner:1.0" ./src
           # bump: patch        # patch | minor | major | none
-          # test: 'true'       # run the test suite before releasing (default)
-          # test-command: nimble test
