@@ -8,6 +8,12 @@
 #   specs-dir    default loop: directory of OpenAPI spec files.
 #   output-dir   default loop: destination for generated clients.
 #   config       optional nimbase.oapi.config.yaml passed to `nimbase oapi.gen`.
+#
+# Regeneration only ever replaces the generated `src/` and `tests/` directories;
+# every other file in the repo (README, *.nimble, workflows, LICENSE, examples,
+# postscripts/prescripts/scripts, ...) is left untouched. Each client is
+# generated into a temporary directory and its `src`/`tests` are copied over,
+# so a full-package wipe (`removeDir` on the output dir) can never happen.
 set -euo pipefail
 
 GEN_COMMAND="${1:-}"
@@ -51,7 +57,12 @@ for spec in "${specs[@]}"; do
   name="${name%.yaml}"
   name="${name%.yml}"
   echo ">> Generating $name from $spec"
-  nimbase oapi.gen "$spec" "$OUTPUT_DIR/$name" -y "${config_args[@]}"
+  tmp="$(mktemp -d)"
+  nimbase oapi.gen "$spec" "$tmp/$name" -y "${config_args[@]}"
+  rm -rf "$OUTPUT_DIR/src" "$OUTPUT_DIR/tests"
+  cp -R "$tmp/$name/src" "$OUTPUT_DIR/"
+  cp -R "$tmp/$name/tests" "$OUTPUT_DIR/"
+  rm -rf "$tmp"
 done
 
 echo ">> Done regenerating ${#specs[@]} spec(s)"

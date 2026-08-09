@@ -6,10 +6,14 @@
 # release. Testing happens in this repo's own test.yml workflow, which the
 # bot's commits re-trigger.
 #
+# Regeneration only ever replaces the generated `src/` and `tests/` directories;
+# every other file (README, *.nimble, workflows, LICENSE, examples,
+# postscripts/prescripts/scripts, ...) is left untouched.
+#
 # Setup:
-#   1. Works out of the box with GITHUB_TOKEN (no secrets needed). Optionally
-#      add a bot PAT as `BOT_TOKEN` so the bot's pushes re-trigger dependent
-#      test/docs workflows.
+#   1. Add a bot PAT (`repo` scope) as the `BOT_TOKEN` secret here. The bot
+#      commits with it so GitHub re-triggers the repo's test/docs workflows
+#      (pushes made with GITHUB_TOKEN do not).
 #   2. Ensure the repo has an initial tag (e.g. v0.1.0) matching the version in
 #      the root *.nimble.
 
@@ -42,10 +46,10 @@ jobs:
 
       - uses: nimbase/nimbase-bot@v1
         with:
-          # token is optional; defaults to GITHUB_TOKEN. Pass a bot PAT
-          # (secrets.BOT_TOKEN) to re-trigger dependent test/docs workflows.
+          token: ${{ secrets.BOT_TOKEN }}
           # Repos with a specs/ dir and plain `nimbase oapi.gen` output can omit
-          # gen-command. For custom pipelines set it explicitly:
+          # gen-command (the default loop only replaces src/ and tests/). For
+          # custom pipelines set it explicitly:
           #   gen-command: scripts/gen.sh              # e.g. paypal-api
           #   gen-command: nimbase oapi.gurugen "hetzner:1.0" ./src
           # bump: patch        # patch | minor | major | none

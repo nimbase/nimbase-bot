@@ -13,7 +13,7 @@ bot:
 4. commits, pushes, tags (`vX.Y.Z`) and creates a GitHub release.
 
 Testing is left to each repo's own test workflow — the bot's commit re-triggers
-it.
+it, which requires the bot to push with a `BOT_TOKEN` PAT (see Setup).
 
 ## Settings
 
@@ -25,7 +25,8 @@ commit it should add `nimbase.oapi.config.yaml` to the workflow trigger paths
 (see below).
 
 Supported settings: `description`, `author`, `license`, `licenseUrl`, `url`,
-`version`, `id`, `baseUri`, `skipComponentSchemas`, `verbose`, `generateTests`,
+`version`, `id`, `baseUri`, `source`, `repo`, `generator`,
+`skipComponentSchemas`, `verbose`, `generateTests`,
 `prefilters.routePrefix`, `prefilters.stripPrefixModule`. See the
 [Nimbase README](https://github.com/nimbase/nimbase) for details.
 
@@ -55,6 +56,7 @@ jobs:
           fetch-depth: 0
       - uses: nimbase/nimbase-bot@v1
         with:
+          token: ${{ secrets.BOT_TOKEN }}   # bot PAT, required to re-trigger test.yml
           gen-command: scripts/gen.sh   # optional, see below
 ```
 
@@ -75,7 +77,9 @@ jobs:
 ## Generation strategies
 
 - **Default loop** — repos with a `specs/` directory and plain `nimbase
-  oapi.gen` output. Each spec file is generated into `output-dir/<name>`.
+  oapi.gen` output. Each spec file is generated into a temporary directory and
+  its `src/`/`tests/` are copied into `output-dir` — regeneration only ever
+  replaces those two directories; every other file in the repo is left intact.
 - **Custom pipeline** — set `gen-command`. Examples:
   - `scripts/gen.sh` (paypal-api, runs kapsis prescripts/postscripts)
   - `nimbase oapi.gurugen "hetzner:1.0" ./src` (repos without local specs)
@@ -84,17 +88,17 @@ All bot commits/tags use the GitHub bot identity
 `nimbase-bot[bot] <nimbase-bot[bot]@users.noreply.github.com>` so commits show
 as made by the bot.
 
-The action works out of the box on `GITHUB_TOKEN` (no secret needed).
-
 ## Setup
 
 1. Push this action to `nimbase/nimbase-bot` and tag it `v1`
    (`git tag v1 && git push origin v1`). Client workflows reference
    `nimbase/nimbase-bot@v1`.
-2. *(Optional)* Create a bot GitHub account and a PAT with the `repo` scope and
-   add it as the `BOT_TOKEN` secret in **each client repo**. A bot PAT makes the
-   bot's commits/tags re-trigger the repos' existing `test.yml`/`docs.yml`
-   workflows — pushes made with `GITHUB_TOKEN` do not.
+2. Create a bot GitHub account and a PAT with the `repo` scope and add it as the
+   `BOT_TOKEN` secret in **each client repo**, passing it via
+   `token: ${{ secrets.BOT_TOKEN }}`. This is **required** so the bot's commits
+   re-trigger the repos' existing `test.yml`/`docs.yml` workflows — pushes made
+   with `GITHUB_TOKEN` do not trigger workflow runs. (Without it the action
+   still works via `GITHUB_TOKEN`, but tests won't re-run on the bot's commit.)
 3. Make sure each client repo has an initial tag matching its root `*.nimble`
    version (e.g. `v0.1.0`) so the first release diffs cleanly.
 

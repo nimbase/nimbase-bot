@@ -73,6 +73,16 @@ runs:
       shell: bash
       run: bash ${{ github.action_path }}/src/bootstrap.sh "${{ inputs.nimbase-ref }}"
 
+    - name: Ignore pre-existing untracked files
+      shell: bash
+      run: |
+        # Any untracked files already present (e.g. nim setup artifacts like
+        # the choosenim init.sh) are excluded so generation + git add -A never
+        # commit them. Files created by generation are still committed.
+        while IFS= read -r f; do
+          [ -n "$f" ] && printf '/%s\n' "$f" >> .git/info/exclude
+        done < <(git ls-files --others --exclude-standard || true)
+
     - name: Generate clients
       shell: bash
       env:
