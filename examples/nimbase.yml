@@ -6,11 +6,10 @@
 # release. If the tests fail, the bot files a GitHub issue and releases nothing.
 #
 # Setup:
-#   1. Create a bot GitHub account and a PAT with `repo` scope.
-#   2. Add it to this repo as a secret named `BOT_TOKEN` (Settings > Secrets and
-#      variables > Actions). A bot PAT re-triggers the dependent test/docs
-#      workflows; a GITHUB_TOKEN push would not.
-#   3. Ensure the repo has an initial tag (e.g. v0.1.0) matching the version in
+#   1. Works out of the box with GITHUB_TOKEN (no secrets needed). Optionally
+#      add a bot PAT as `BOT_TOKEN` so the bot's pushes re-trigger dependent
+#      test/docs workflows.
+#   2. Ensure the repo has an initial tag (e.g. v0.1.0) matching the version in
 #      the root *.nimble.
 
 name: nimbase
@@ -43,7 +42,8 @@ jobs:
 
       - uses: nimbase/nimbase-bot@v1
         with:
-          token: ${{ secrets.BOT_TOKEN }}
+          # token is optional; defaults to GITHUB_TOKEN. Pass a bot PAT
+          # (secrets.BOT_TOKEN) to re-trigger dependent test/docs workflows.
           # Repos with a specs/ dir and plain `nimbase oapi.gen` output can omit
           # gen-command. For custom pipelines set it explicitly:
           #   gen-command: scripts/gen.sh              # e.g. paypal-api

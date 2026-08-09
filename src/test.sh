@@ -9,12 +9,22 @@
 #   <test-command>  command to run the test suite (default: nimble test)
 set -euo pipefail
 
-TOKEN="${1:?token required}"
+TOKEN="${1:-}"
 TEST_CMD="${2:-nimble test}"
 LABEL="nimbase-bot"
 MAX_LOG_BYTES=30000
 
 cd "$GITHUB_WORKSPACE"
+
+GITHUB_REPOSITORY="${GITHUB_REPOSITORY:-unknown/repo}"
+GITHUB_SHA="${GITHUB_SHA:-unknown}"
+GITHUB_RUN_ID="${GITHUB_RUN_ID:-0}"
+GITHUB_SERVER_URL="${GITHUB_SERVER_URL:-https://github.com}"
+GITHUB_EVENT_NAME="${GITHUB_EVENT_NAME:-manual}"
+
+if [ -n "$TOKEN" ]; then
+  export GH_TOKEN="$TOKEN"
+fi
 
 LOG="$(mktemp)"
 echo ">> Running: $TEST_CMD"
@@ -22,7 +32,6 @@ echo ">> Running: $TEST_CMD"
 if ! bash -c "$TEST_CMD" >"$LOG" 2>&1; then
   echo "!! Tests failed; opening an issue" >&2
 
-  echo "$TOKEN" | gh auth login --with-token
   gh label create "$LABEL" --repo "$GITHUB_REPOSITORY" \
     --color "d73a4a" --description "Issues opened by NimbaseBot" 2>/dev/null || true
 

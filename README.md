@@ -71,7 +71,7 @@ jobs:
 | `bump` | `patch` | `patch` \| `minor` \| `major` \| `none` |
 | `test` | `true` | Run the test suite after generation (only when changes were produced). On failure the bot opens/appends a GitHub issue and does not release |
 | `test-command` | `nimble test` | Command that runs the package test suite (used when `test=true`) |
-| `token` | `${{ github.token }}` | Token for push/tag/release and issue creation |
+| `token` | `GITHUB_TOKEN` (`github.token`) | Token for push/tag/release and issue creation. Pass a bot PAT to re-trigger dependent workflows |
 | `git-user` / `git-email` | `nimbase-bot[bot]` / `…@users.noreply.github.com` | Bot commit identity |
 
 ## Generation strategies
@@ -102,19 +102,19 @@ All bot commits/tags use the GitHub bot identity
 `nimbase-bot[bot] <nimbase-bot[bot]@users.noreply.github.com>` so commits show
 as made by the bot.
 
-Creating issues requires `issues: write` — a `BOT_TOKEN` PAT already has it, but
-`GITHUB_TOKEN` needs the job permission (see `examples/nimbase.yml`).
+The action works out of the box on `GITHUB_TOKEN` (no secret needed); it requires
+the job to grant `issues: write` (see `examples/nimbase.yml`).
 
 ## Setup
 
 1. Push this action to `nimbase/nimbase-bot` and tag it `v1`
    (`git tag v1 && git push origin v1`). Client workflows reference
    `nimbase/nimbase-bot@v1`.
-2. Create a bot GitHub account and a PAT with the `repo` scope.
-3. Add it as the `BOT_TOKEN` secret in **each client repo**. A bot PAT is
-   required so the bot's commits/tags re-trigger the repos' existing
-   `test.yml`/`docs.yml` workflows — pushes made with `GITHUB_TOKEN` do not.
-4. Make sure each client repo has an initial tag matching its root `*.nimble`
+2. *(Optional)* Create a bot GitHub account and a PAT with the `repo` scope and
+   add it as the `BOT_TOKEN` secret in **each client repo**. A bot PAT makes the
+   bot's commits/tags re-trigger the repos' existing `test.yml`/`docs.yml`
+   workflows — pushes made with `GITHUB_TOKEN` do not.
+3. Make sure each client repo has an initial tag matching its root `*.nimble`
    version (e.g. `v0.1.0`) so the first release diffs cleanly.
 
 ## Notes

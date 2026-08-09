@@ -44,9 +44,10 @@ inputs:
     default: 'nimble test'
   token:
     description: >
-      Token used to push commits/tags and create the GitHub release. Use a bot
-      PAT so dependent workflows re-trigger; GITHUB_TOKEN pushes do not.
-    default: ${{ github.token }}
+      Token used to push commits/tags and create the GitHub release. Defaults
+      to GITHUB_TOKEN (github.token). Pass a bot PAT to re-trigger dependent
+      workflows (GITHUB_TOKEN pushes do not).
+    default: ''
   git-user:
     description: 'Git committer name for the bot commits (GitHub bot convention)'
     default: 'nimbase-bot[bot]'
@@ -108,7 +109,7 @@ runs:
       continue-on-error: true
       shell: bash
       env:
-        NIMBASE_TOKEN: ${{ inputs.token }}
+        NIMBASE_TOKEN: ${{ inputs.token || github.token }}
         NIMBASE_TEST_COMMAND: ${{ inputs.test-command }}
       run: |
         bash ${{ github.action_path }}/src/test.sh \
@@ -119,7 +120,7 @@ runs:
       if: steps.changed.outputs.changed == 'true' && steps.test.outcome == 'failure'
       shell: bash
       env:
-        NIMBASE_TOKEN: ${{ inputs.token }}
+        NIMBASE_TOKEN: ${{ inputs.token || github.token }}
       run: |
         bash ${{ github.action_path }}/src/commit.sh \
           "$NIMBASE_TOKEN" \
@@ -137,7 +138,7 @@ runs:
       if: steps.changed.outputs.changed == 'true' && steps.test.outcome != 'failure'
       shell: bash
       env:
-        NIMBASE_TOKEN: ${{ inputs.token }}
+        NIMBASE_TOKEN: ${{ inputs.token || github.token }}
       run: |
         bash ${{ github.action_path }}/src/release.sh \
           "$NIMBASE_TOKEN" \

@@ -14,6 +14,8 @@ GIT_EMAIL="${4:-nimbase-bot[bot]@users.noreply.github.com}"
 
 cd "$GITHUB_WORKSPACE"
 
+export GH_TOKEN="$TOKEN"
+
 # Ensure a valid identity for the bot commit (idempotent with action.yml).
 git config user.name "$GIT_USER"
 git config user.email "$GIT_EMAIL"
@@ -48,8 +50,7 @@ else
   git push "$AUTH_URL" "refs/tags/${TAG}"
 fi
 
-echo ">> Authenticating gh"
-echo "$TOKEN" | gh auth login --with-token
+echo ">> Authenticating gh via GH_TOKEN"
 
 if gh release view "$TAG" >/dev/null 2>&1; then
   echo ">> Release ${TAG} already exists; skipping"
