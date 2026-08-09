@@ -11,7 +11,8 @@ bot:
 3. runs the package test suite (default: `nimble test`) — on **failure** it files
    a GitHub issue with the errors, commits the generated client, and skips the
    release,
-4. auto-bumps the `patch` version in the root `*.nimble`,
+4. determines the next version from the latest git tag (starting at `0.1.0`
+   when there are none) and writes it into the root `*.nimble`,
 5. commits, pushes, tags (`vX.Y.Z`) and creates a GitHub release.
 
 ## Settings
@@ -68,7 +69,7 @@ jobs:
 | `specs-dir` | `specs` | Spec directory for the default loop |
 | `output-dir` | `.` | Destination for the default loop |
 | `config` | *(empty)* | `nimbase.oapi.config.yaml` passed to `nimbase oapi.gen` |
-| `bump` | `patch` | `patch` \| `minor` \| `major` \| `none` |
+| `bump` | `patch` | Bump applied to the latest git tag (start at `0.1.0` if none): `patch` \| `minor` \| `major` \| `none` |
 | `test` | `true` | Run the test suite after generation (only when changes were produced). On failure the bot opens/appends a GitHub issue and does not release |
 | `test-command` | `nimble test` | Command that runs the package test suite (used when `test=true`) |
 | `token` | `GITHUB_TOKEN` (`github.token`) | Token for push/tag/release and issue creation. Pass a bot PAT to re-trigger dependent workflows |

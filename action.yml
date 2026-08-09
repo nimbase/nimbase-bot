@@ -31,7 +31,9 @@ inputs:
     description: 'Path to nimbase.oapi.config.yaml passed to nimbase oapi.gen'
     default: ''
   bump:
-    description: 'Version bump applied to the root *.nimble: patch | minor | major | none'
+    description: >
+      Version bump applied to the latest git tag (starting at 0.1.0 when there
+      are no tags): patch | minor | major | none
     default: 'patch'
   test:
     description: >
