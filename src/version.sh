@@ -53,7 +53,7 @@ case "$BUMP" in
 esac
 
 new_version="${major}.${minor}.${patch}"
-echo ">> $current -> $new_version ($BUMP)"
+echo ">> $current -> $new_version ($BUMP)" >&2
 
 if [ "$current" != "$new_version" ]; then
   temp_file="$(mktemp)"
