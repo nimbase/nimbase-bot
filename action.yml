@@ -52,8 +52,9 @@ inputs:
   token:
     description: >
       Token used to push commits/tags and create the GitHub release. Defaults
-      to GITHUB_TOKEN (github.token). Pass a bot PAT to re-trigger dependent
-      workflows (GITHUB_TOKEN pushes do not).
+      to GITHUB_TOKEN (github.token) — no secret needed. Dependent workflows
+      (test/docs) re-run via their own `workflow_run` trigger on the nimbase
+      workflow.
     default: ''
   git-user:
     description: 'Git committer name for the bot commits (GitHub bot convention)'

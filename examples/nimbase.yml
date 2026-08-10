@@ -3,17 +3,22 @@
 # Regenerates this repo's Nim HTTP client(s) from the OpenAPI specs whenever the
 # specs change (or on a nightly schedule / manual dispatch), then bumps the
 # package version (from the latest git tag), commits, tags and creates a GitHub
-# release. Testing happens in this repo's own test.yml workflow, which the
-# bot's commits re-trigger.
+# release. Testing/docs run in this repo's own workflows, which re-run via a
+# `workflow_run` trigger after this workflow completes (no BOT_TOKEN needed):
+#
+#   on:
+#     workflow_run:
+#       workflows: ['nimbase']
+#       types: [completed]
 #
 # Regeneration only ever replaces the generated `src/` and `tests/` directories;
 # every other file (README, *.nimble, workflows, LICENSE, examples,
 # postscripts/prescripts/scripts, ...) is left untouched.
 #
 # Setup:
-#   1. Add a bot PAT (`repo` scope) as the `BOT_TOKEN` secret here. The bot
-#      commits with it so GitHub re-triggers the repo's test/docs workflows
-#      (pushes made with GITHUB_TOKEN do not).
+#   1. No secrets needed — the bot pushes with the per-run GITHUB_TOKEN. Add a
+#      `workflow_run` trigger to test.yml/docs.yml (keep checkout at default,
+#      don't pin workflow_run.head_sha — it predates the bot's commit).
 #   2. Ensure the repo has an initial tag (e.g. v0.1.0) matching the version in
 #      the root *.nimble.
 
@@ -46,7 +51,6 @@ jobs:
 
       - uses: nimbase/nimbase-bot@v1
         with:
-          token: ${{ secrets.BOT_TOKEN }}
           # For repos that fetch the spec from upstream (no local specs/ dir),
           # set spec-source + spec-file so scheduled runs first check whether
           # the upstream spec changed and skip release when it hasn't. The

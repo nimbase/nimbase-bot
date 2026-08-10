@@ -12,8 +12,9 @@ bot:
    when there are none) and writes it into the root `*.nimble`,
 4. commits, pushes, tags (`vX.Y.Z`) and creates a GitHub release.
 
-Testing is left to each repo's own test workflow — the bot's commit re-triggers
-it, which requires the bot to push with a `BOT_TOKEN` PAT (see Setup).
+Testing is left to each repo's own test workflow — it re-runs after the bot via
+a `workflow_run` trigger on the `nimbase` workflow (see Setup). No `BOT_TOKEN`
+secret is needed.
 
 ## Settings
 
@@ -73,7 +74,7 @@ jobs:
 | `spec-source` | *(empty)* | Spec to monitor on **scheduled** runs: a URL or an apis.guru id (e.g. `hetzner.cloud`). Compared via `nimbase oapi.diff` against `spec-file`; unchanged → generation/release skipped |
 | `spec-file` | *(empty)* | Committed spec baseline compared against `spec-source` (e.g. `specs/hetzner.cloud.json`); regeneration should update it (via `--save-spec:<path>`) |
 | `bump` | `patch` | Version written to the root `*.nimble`: bump from the latest git tag (`patch` \| `minor` \| `major`) or `none` to keep the last tag; starts at `0.1.0` when there are no tags |
-| `token` | `GITHUB_TOKEN` (`github.token`) | Token for push/tag/release. Pass a bot PAT to re-trigger dependent workflows |
+| `token` | `GITHUB_TOKEN` (`github.token`) | Token for push/tag/release. No secret needed; dependent workflows re-run via `workflow_run` |
 | `git-user` / `git-email` | `nimbase-bot[bot]` / `…@users.noreply.github.com` | Bot commit identity |
 
 ## Generation strategies
@@ -114,12 +115,19 @@ as made by the bot.
 1. Push this action to `nimbase/nimbase-bot` and tag it `v1`
    (`git tag v1 && git push origin v1`). Client workflows reference
    `nimbase/nimbase-bot@v1`.
-2. Create a bot GitHub account and a PAT with the `repo` scope and add it as the
-   `BOT_TOKEN` secret in **each client repo**, passing it via
-   `token: ${{ secrets.BOT_TOKEN }}`. This is **required** so the bot's commits
-   re-trigger the repos' existing `test.yml`/`docs.yml` workflows — pushes made
-   with `GITHUB_TOKEN` do not trigger workflow runs. (Without it the action
-   still works via `GITHUB_TOKEN`, but tests won't re-run on the bot's commit.)
+2. **No secrets required** — the bot pushes with the per-run `GITHUB_TOKEN`.
+   To re-run the repo's `test.yml`/`docs.yml` after the bot regenerates, add a
+   `workflow_run` trigger to them (GitHub's `GITHUB_TOKEN` pushes don't trigger
+   workflow runs, so a plain `push` trigger isn't enough):
+   ```yaml
+   on:
+     workflow_run:
+       workflows: ['nimbase']
+       types: [completed]
+   ```
+   Keep `actions/checkout@v4` at its default (do **not** pin
+   `github.event.workflow_run.head_sha` — that SHA predates the bot's commit;
+   the default checkout picks up the bot's commit on the default branch).
 3. Make sure each client repo has an initial tag matching its root `*.nimble`
    version (e.g. `v0.1.0`) so the first release diffs cleanly.
 
