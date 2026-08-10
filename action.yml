@@ -30,6 +30,19 @@ inputs:
   config:
     description: 'Path to nimbase.oapi.config.yaml passed to nimbase oapi.gen'
     default: ''
+  spec-source:
+    description: >
+      OpenAPI spec to monitor for upstream changes on scheduled runs: a URL or
+      an apis.guru identifier (e.g. hetzner.cloud). Compared via
+      `nimbase oapi.diff` against `spec-file`; when unchanged, generation and
+      release are skipped.
+    default: ''
+  spec-file:
+    description: >
+      Committed spec file compared against `spec-source` on scheduled runs
+      (e.g. specs/hetzner.cloud.json). Regeneration should update it (e.g. via
+      `nimbase oapi.gen/gurugen --save-spec:<path>`).
+    default: ''
   bump:
     description: >
       Version applied to the root *.nimble: bump from the latest git tag
@@ -83,7 +96,33 @@ runs:
           [ -n "$f" ] && printf '/%s\n' "$f" >> .git/info/exclude
         done < <(git ls-files --others --exclude-standard || true)
 
+    - name: Check upstream spec changes
+      id: speccheck
+      if: github.event_name == 'schedule' && inputs.spec-source != '' && inputs.spec-file != ''
+      shell: bash
+      env:
+        NIMBASE_SPEC_SOURCE: ${{ inputs.spec-source }}
+        NIMBASE_SPEC_FILE: ${{ inputs.spec-file }}
+      run: |
+        # On scheduled runs, skip generation/release entirely when the upstream
+        # spec is unchanged (nimbase oapi.diff: 0 same, 1 different, 2 error).
+        if [ ! -f "$NIMBASE_SPEC_FILE" ]; then
+          echo ">> No baseline spec at $NIMBASE_SPEC_FILE; will establish one" >&2
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        set +e
+        nimbase oapi.diff "$NIMBASE_SPEC_SOURCE" "$NIMBASE_SPEC_FILE" >/dev/null 2>&1
+        code=$?
+        set -e
+        case "$code" in
+          0) echo "changed=false" >> "$GITHUB_OUTPUT" ;;
+          1) echo "changed=true" >> "$GITHUB_OUTPUT" ;;
+          *) echo "!! oapi.diff failed (exit $code)" >&2; exit "$code" ;;
+        esac
+
     - name: Generate clients
+      if: steps.speccheck.outputs.changed != 'false'
       shell: bash
       env:
         NIMBASE_GEN_COMMAND: ${{ inputs.gen-command }}

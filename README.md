@@ -70,6 +70,8 @@ jobs:
 | `specs-dir` | `specs` | Spec directory for the default loop |
 | `output-dir` | `.` | Destination for the default loop |
 | `config` | *(empty)* | `nimbase.oapi.config.yaml` passed to `nimbase oapi.gen` |
+| `spec-source` | *(empty)* | Spec to monitor on **scheduled** runs: a URL or an apis.guru id (e.g. `hetzner.cloud`). Compared via `nimbase oapi.diff` against `spec-file`; unchanged → generation/release skipped |
+| `spec-file` | *(empty)* | Committed spec baseline compared against `spec-source` (e.g. `specs/hetzner.cloud.json`); regeneration should update it (via `--save-spec:<path>`) |
 | `bump` | `patch` | Version written to the root `*.nimble`: bump from the latest git tag (`patch` \| `minor` \| `major`) or `none` to keep the last tag; starts at `0.1.0` when there are no tags |
 | `token` | `GITHUB_TOKEN` (`github.token`) | Token for push/tag/release. Pass a bot PAT to re-trigger dependent workflows |
 | `git-user` / `git-email` | `nimbase-bot[bot]` / `…@users.noreply.github.com` | Bot commit identity |
@@ -83,6 +85,25 @@ jobs:
 - **Custom pipeline** — set `gen-command`. Examples:
   - `scripts/gen.sh` (paypal-api, runs kapsis prescripts/postscripts)
   - `nimbase oapi.gurugen "hetzner:1.0" ./src` (repos without local specs)
+
+## Scheduling & spec-change checks
+
+On **scheduled** (`cron`) runs, the bot first checks whether the upstream spec
+actually changed before doing anything:
+
+1. It runs `nimbase oapi.diff <spec-source> <spec-file>` (spec-source may be a
+   URL or an apis.guru id like `hetzner.cloud`).
+2. If the spec is **unchanged** (or the baseline file doesn't exist yet, and no
+   spec-source is configured) → generation, version bump and release are all
+   skipped; the run exits cleanly with no release.
+3. If it **changed** → the normal flow runs: regenerate, bump from the latest git
+   tag, commit, tag, release — and the updated spec is committed as the new
+   baseline (use `nimbase oapi.gen/gurugen --save-spec:<spec-file>` in the
+   gen-command).
+
+Generation is deterministic (no embedded timestamps), so even repos without
+`spec-source` never release when the specs are unchanged. Push/PR and manual
+(`workflow_dispatch`) runs regenerate as usual.
 
 All bot commits/tags use the GitHub bot identity
 `nimbase-bot[bot] <nimbase-bot[bot]@users.noreply.github.com>` so commits show

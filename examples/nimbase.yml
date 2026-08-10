@@ -47,9 +47,20 @@ jobs:
       - uses: nimbase/nimbase-bot@v1
         with:
           token: ${{ secrets.BOT_TOKEN }}
+          # For repos that fetch the spec from upstream (no local specs/ dir),
+          # set spec-source + spec-file so scheduled runs first check whether
+          # the upstream spec changed and skip release when it hasn't. The
+          # gen-command should refresh the baseline with --save-spec:
+          #   spec-source: hetzner.cloud
+          #   spec-file: specs/hetzner.cloud.json
+          #   gen-command: |
+          #     tmp="$(mktemp -d)"
+          #     nimbase oapi.gurugen "hetzner.cloud" "$tmp/hetzner" --save-spec:specs/hetzner.cloud.json
+          #     cp -R "$tmp/hetzner/src" .
+          #     cp -R "$tmp/hetzner/tests" .
+          #     rm -rf "$tmp"
           # Repos with a specs/ dir and plain `nimbase oapi.gen` output can omit
           # gen-command (the default loop only replaces src/ and tests/). For
           # custom pipelines set it explicitly:
           #   gen-command: scripts/gen.sh              # e.g. paypal-api
-          #   gen-command: nimbase oapi.gurugen "hetzner:1.0" ./src
           # bump: patch        # patch | minor | major | none
