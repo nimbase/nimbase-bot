@@ -110,6 +110,41 @@ All bot commits/tags use the GitHub bot identity
 `nimbase-bot[bot] <nimbase-bot[bot]@users.noreply.github.com>` so commits show
 as made by the bot.
 
+## Runnable examples
+
+`nimbase/nimbase-bot/runnable-examples@v1` generates a `./examples` directory
+in a Nim HTTP client repo via an opencode agent. It installs opencode, starts a
+headless `opencode serve`, seeds the configured provider's API key, and drives
+the agent (deepseek-v4-flash by default) with the generated opencode HTTP
+client to write runnable examples, then commits them.
+
+It is meant to be triggered manually with `workflow_dispatch` so the API key is
+entered in the Actions form. See
+[`examples/runnable_examples.yml`](examples/runnable_examples.yml) for a full
+copyable workflow.
+
+```yaml
+on:
+  workflow_dispatch:
+    inputs:
+      opencode_api_key:
+        description: 'OpenCode API key'
+        required: true
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: nimbase/nimbase-bot/runnable-examples@v1
+        with:
+          opencode_api_key: ${{ inputs.opencode_api_key }}
+```
+
+Inputs: `opencode_api_key` (required), `provider` (default `opencode-go`),
+`model` (default `deepseek-v4-flash`), `base-uri` (default
+`http://127.0.0.1:4096`).
+
 ## Setup
 
 1. Push this action to `nimbase/nimbase-bot` and tag it `v1`

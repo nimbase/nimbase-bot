@@ -1,0 +1,81 @@
+name: 'NimbaseBot Runnable Examples'
+description: >
+  Generate a ./examples directory in a Nim HTTP client repo via an opencode
+  agent. Installs opencode, starts a headless opencode server, and drives it
+  with the generated opencode HTTP client (github.com/nimbase/opencode-api)
+  to ask the agent (deepseek-v4-flash by default) to write runnable examples.
+
+inputs:
+  opencode_api_key:
+    description: 'OpenCode API key'
+    required: true
+  provider:
+    description: 'Provider id configured in opencode'
+    default: 'opencode-go'
+  model:
+    description: 'Model id to use for the agent'
+    default: 'deepseek-v4-flash'
+  base-uri:
+    description: 'opencode server URL'
+    default: 'http://127.0.0.1:4096'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Install opencode
+      shell: bash
+      run: curl -fsSL https://opencode.ai/install | bash
+
+    - name: Configure opencode provider
+      shell: bash
+      env:
+        OPENCODE_API_KEY: ${{ inputs.opencode_api_key }}
+      run: |
+        mkdir -p "$HOME/.local/share/opencode"
+        cat > "$HOME/.local/share/opencode/auth.json" <<EOF
+        {"${{ inputs.provider }}": {"type": "api", "key": "${OPENCODE_API_KEY}"}}
+        EOF
+
+    - name: Start opencode server
+      shell: bash
+      env:
+        OPENCODE_API_KEY: ${{ inputs.opencode_api_key }}
+      run: |
+        opencode serve --port 4096 >/tmp/opencode-server.log 2>&1 &
+        for i in $(seq 1 60); do
+          curl -fsS http://127.0.0.1:4096/global/health >/dev/null 2>&1 && exit 0
+          sleep 1
+        done
+        echo "opencode server did not become ready" >&2
+        tail -20 /tmp/opencode-server.log >&2
+        exit 1
+
+    - uses: jiro4989/setup-nim-action@v1
+
+    - name: Install opencode client
+      shell: bash
+      run: nimble install https://github.com/nimbase/opencode-api -Y
+
+    - name: Generate examples
+      shell: bash
+      env:
+        OPENCODE_API_KEY: ${{ inputs.opencode_api_key }}
+        OPENCODE_BASE_URI: ${{ inputs.base-uri }}
+        OPENCODE_PROVIDER: ${{ inputs.provider }}
+        OPENCODE_MODEL: ${{ inputs.model }}
+      run: nim r ${{ github.action_path }}/generate_examples.nim
+
+    - name: Commit examples
+      shell: bash
+      env:
+        GITHUB_TOKEN: ${{ github.token }}
+      run: |
+        git config user.name "nimbase-bot[bot]"
+        git config user.email "nimbase-bot[bot]@users.noreply.github.com"
+        git add examples
+        if git diff --cached --quiet; then
+          echo "no example changes to commit"
+        else
+          git commit -m "chore: generate runnable examples via opencode"
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
+        fi
